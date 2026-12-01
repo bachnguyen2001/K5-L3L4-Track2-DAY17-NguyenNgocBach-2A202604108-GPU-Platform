@@ -1,0 +1,55 @@
+# Section 3 · machine-readable half of your design. The checker recomputes every number here.
+# Your DESIGN file (Markdown, PDF, slides, a drawn diagram — your choice) explains WHY.
+app:
+  name: "LogiX-VN 100x Parcel Image Classifier"
+  one_line: "Real-time parcel image classification serving 100 automated sorting stations at peak."
+load:
+  peak_rps: 50000
+  peak_to_avg: 4.0
+  slo_p95_ms: 200
+  assumption_why: "Scaling single-station prototype (500 img/s peak) by 100x across 100 sorting hubs during evening peak hours (4x average traffic)."
+tiers:
+  - name: "api-gateway"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 2500
+    target_util: 0.7
+    replicas_peak: 29
+    replicas_min: 4
+    latency_s: 0.015
+    in_flight: 750.0
+    cold_start_s: 2.0
+    scale_signal: "concurrency"
+    gpu: {type: "none", per_replica: 0, sharing: "none"}
+  - name: "gpu-classifier"
+    kind: "InferenceService"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 18643.37
+    target_util: 0.7
+    replicas_peak: 4
+    replicas_min: 1
+    latency_s: 0.0061
+    in_flight: 305.0
+    cold_start_s: 0.2342
+    scale_signal: "queue_depth"
+    gpu: {type: "RTX-3060-6GB", per_replica: 1, sharing: "dedicated"}
+evidence:
+  from_s1: {X_gpu_img_s: 18643.3726674404, T_cold_s: 0.2341749549996166}
+  from_s2: {queue_policy_p95_wait_s: 4, cpu_policy_p95_wait_s: 169}
+cost:
+  gpu_hour_usd: 0.35
+  gpu_hours_per_day_min: 24.0
+  gpu_hours_per_day_peak: 96.0
+  usd_per_1k_requests: 0.00001
+failure_modes:
+  - what: "Camera station burst sends oversized raw 4K frames instead of 32x32 crops, saturating gateway PCIe/network."
+    detect: "Gateway ingress payload bytes/req > 50 KB p95 or ingress_resize_latency_ms > 40 ms."
+    respond: "Reject or downscale oversized payloads at edge gateway (HTTP 413 / edge resize) before queuing to GPU."
+  - what: "GPU classifier pod marked Ready before CUDA context and FP16 weights warm up, causing p95 spike > 200 ms."
+    detect: "readinessProbe /readyz latency > 50 ms or first-batch p99 > 150 ms after scale-out."
+    respond: "Run dummy FP16 warmup batch in startup/readinessProbe before adding pod to Service endpoints."
+  - what: "Downstream parcel routing DB stalls, causing async gateway workers to hold open connections and exhaust memory."
+    detect: "Gateway in-flight concurrency > 90% max_concurrency and DB write p95 > 100 ms."
+    respond: "Trip circuit breaker on DB write, buffer routing events to local Redis/Kafka dead-letter queue, and keep classification online."

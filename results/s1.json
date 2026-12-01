@@ -1,0 +1,11 @@
+{
+  "source": "bench_amp_fp16.json",
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "valid": true,
+  "X_gpu_img_s": 18643.3726674404,
+  "batch": 128,
+  "p50_ms": 4.472193500077992,
+  "p95_ms": 6.087846000355057,
+  "T_cold_s": 0.2341749549996166,
+  "time": 1796129743.6321669
+}

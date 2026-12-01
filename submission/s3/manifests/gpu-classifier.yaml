@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logix-gpu-classifier
+  labels:
+    app: logix-parcel-classifier
+    tier: gpu
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: logix-gpu-classifier
+  template:
+    metadata:
+      labels:
+        app: logix-gpu-classifier
+    spec:
+      containers:
+        - name: classifier
+          image: logix-vn/resnet18-fp16-classifier:v1.0.0
+          ports:
+            - containerPort: 9000
+          resources:
+            requests:
+              cpu: "2000m"
+              memory: "4Gi"
+              nvidia.com/gpu: 1
+            limits:
+              cpu: "4000m"
+              memory: "6Gi"
+              nvidia.com/gpu: 1
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 9000
+            initialDelaySeconds: 1
+            periodSeconds: 3
+            failureThreshold: 3
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: logix-gpu-classifier-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: logix-gpu-classifier
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: External
+      external:
+        metric:
+          name: parcel_queue_depth
+        target:
+          type: AverageValue
+          averageValue: "76"

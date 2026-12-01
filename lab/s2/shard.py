@@ -7,11 +7,13 @@ There are two separate problems in the code below.
 """
 from __future__ import annotations
 
+import zlib
+
 
 def shard_key(parcel_id: str) -> str:
     # parcel ids look like "HCM-0042-0000137": depot - route - sequence
-    return parcel_id.split("-")[0]
+    return parcel_id
 
 
 def shard_of(key: str, n: int) -> int:
-    return hash(key) % n
+    return zlib.crc32(key.encode("utf-8")) % n

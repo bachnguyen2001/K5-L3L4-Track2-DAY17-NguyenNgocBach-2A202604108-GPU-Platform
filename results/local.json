@@ -1,0 +1,19 @@
+{
+  "python": "3.12.3",
+  "os": "Linux 6.18.33.2-microsoft-standard-WSL2",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "node_hash": "cf44623c9c55",
+  "time": 1796116491.9754062,
+  "nvidia_smi": {
+    "name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "driver": "616.87",
+    "memory": "6144 MiB",
+    "uuid_hash": "d52a22c49b81"
+  },
+  "torch": null,
+  "spawn_ok": true,
+  "io_ok": true,
+  "py_ok": true,
+  "suggested_n_workers": 4
+}

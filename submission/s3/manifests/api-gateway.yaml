@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logix-api-gateway
+  labels:
+    app: logix-parcel-classifier
+    tier: gateway
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: logix-api-gateway
+  template:
+    metadata:
+      labels:
+        app: logix-api-gateway
+    spec:
+      containers:
+        - name: gateway
+          image: logix-vn/parcel-gateway:v1.0.0
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: logix-api-gateway-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: logix-api-gateway
+  minReplicas: 4
+  maxReplicas: 29
+  metrics:
+    - type: Pods
+      pods:
+        metric:
+          name: http_requests_in_flight
+        target:
+          type: AverageValue
+          averageValue: "26"

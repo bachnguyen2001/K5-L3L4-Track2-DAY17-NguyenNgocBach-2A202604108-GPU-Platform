@@ -1,0 +1,8 @@
+# Section 2 · write this BEFORE `python run.py s2 matrix`. The run records when this file was saved.
+# check local suggests a worker count. Choose n_workers below before you predict.
+# matrix uses this count; an explicit --n must match it. Do not edit after measuring.
+# A number and one sentence of why. Wrong predictions cost nothing; missing reasoning does.
+n_workers: 4
+w1_route_cost:   {threads: 0.9, processes: 3.2, async: 0.95, why: "Pure Python is serialized by the GIL so threads/async cannot speed up W1, whereas 4 processes bypass the GIL minus spawn overhead."}
+w2_checksum:     {threads: 3.4, processes: 3.0, async: 0.95, why: "hashlib.sha256 releases the GIL in C so 4 threads scale well with low overhead, processes pay spawn cost, and async blocks the event loop."}
+w3_remote_call:  {threads: 3.8, processes: 3.2, async: 3.9, why: "W3 is IO-bound (60 ms wait), so threads, processes, and async all overlap waiting up to n_workers concurrency, with async having the lowest overhead."}
